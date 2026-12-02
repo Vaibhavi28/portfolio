@@ -7,8 +7,8 @@
   --crimson: #ff4d5e;
   --violet: #b48cff;
   --line: rgba(180, 140, 255, 0.18);
-  --font-display: 'Dela Gothic One', 'Arial Black', sans-serif;
-  --font-body: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
   --gutter: clamp(1.25rem, 4vw, 4rem);
   color-scheme: dark;
 }
@@ -39,9 +39,9 @@ h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 a {
@@ -90,7 +90,7 @@ a:hover {
   bottom: calc(1.25rem + env(safe-area-inset-bottom));
   z-index: 50;
   padding: 0.55rem 1.1rem;
-  font: 700 0.85rem/1 var(--font-body);
+  font: 600 0.85rem/1 var(--font-body);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--text);
@@ -216,7 +216,7 @@ a:hover {
 }
 .intro-tagline {
   font-family: var(--font-body);
-  font-weight: 700;
+  font-weight: 600;
   font-size: clamp(0.85rem, 1.6vw, 1.1rem);
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -290,7 +290,7 @@ a:hover {
 }
 .index {
   font-family: var(--font-body);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.8rem;
   letter-spacing: 0.2em;
   color: var(--crimson);
@@ -319,7 +319,7 @@ a:hover {
 }
 .tag {
   font-family: var(--font-body);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 0.7rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -355,7 +355,7 @@ a:hover {
 }
 .entry-link {
   margin: 0.6rem 0 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
@@ -447,7 +447,7 @@ a:hover {
   background: rgba(11, 13, 26, 0.6);
   color: var(--text);
   text-decoration: none;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.04em;
 }
 .contact-link:hover {
@@ -544,5 +544,5 @@ video.is-failed {
   color: var(--muted);
 }
 .nf-home {
-  font-weight: 700;
+  font-weight: 600;
 }

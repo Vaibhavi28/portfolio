@@ -1,5 +1,6 @@
-import '@fontsource/dela-gothic-one/latin-400.css';
-import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+import '@fontsource/space-grotesk/latin-700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-600.css';
 import './styles/main.css';
 
 const video = document.querySelector('.nf-video');
