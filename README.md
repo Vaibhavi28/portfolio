@@ -37,7 +37,6 @@ Scrubbed clips are encoded all-intra (every frame a keyframe) so scrolling backw
 ## Editing content
 
 Everything you'd change lives in `src/content.ts`. Tests reject unsafe links and phone numbers.
-Open item: confirm the spelling of “Encryptecl Cyber Guards”.
 
 ## Layout rules
 

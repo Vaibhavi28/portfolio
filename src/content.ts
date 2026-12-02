@@ -204,7 +204,6 @@ export const publications: Publication[] = [
 
 export const certifications: string[] = [
   'Certified Ethical Hacker (CEH) — EC-Council',
-  // TODO(Vaibhavi): confirm the issuer's spelling; the resume says "Encryptecl Cyber Guards".
   'Certified Web Penetration Tester — Encryptecl Cyber Guards',
   'Google Cybersecurity Professional — Google',
   'Digital Forensics Essentials — EC-Council',
