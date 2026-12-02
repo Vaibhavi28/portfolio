@@ -19,17 +19,12 @@
     <meta property="og:description" content="Red teaming, binary exploitation and AI security." />
     <meta property="og:image" content="https://vaibhavikathepuri.tech/media/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" href="/media/stage/d/0001.webp" as="image" media="(min-aspect-ratio: 1/1)" />
     <link
       rel="preload"
-      href="/media/intro-poster.webp"
+      href="/media/stage/m/0001.webp"
       as="image"
-      media="(min-width: 900px) and (min-aspect-ratio: 1/1)"
-    />
-    <link
-      rel="preload"
-      href="/media/intro-mobile-poster.webp"
-      as="image"
-      media="not ((min-width: 900px) and (min-aspect-ratio: 1/1))"
+      media="not all and (min-aspect-ratio: 1/1)"
     />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -37,17 +32,11 @@
     <a class="skip-link" href="#resume">Skip to content</a>
     <button id="skip-intro" class="skip-intro" type="button">Skip intro</button>
 
-    <section id="intro" class="scrub" aria-label="Intro">
+    <div class="backdrop" aria-hidden="true"></div>
+
+    <section id="stage" class="stage" aria-label="Intro">
       <div class="pin">
-        <video
-          id="intro-video"
-          class="scrub-video"
-          muted
-          playsinline
-          preload="auto"
-          aria-hidden="true"
-          tabindex="-1"
-        ></video>
+        <canvas id="stage-canvas" class="stage-canvas" aria-hidden="true"></canvas>
         <div class="intro-overlay">
           <h1 id="intro-title" class="intro-title">
             <span class="intro-name">Vaibhavi Kathepuri</span>
@@ -58,21 +47,7 @@
       </div>
     </section>
 
-    <section id="transition" class="scrub scrub--short" aria-hidden="true">
-      <div class="pin">
-        <video
-          id="transition-video"
-          class="scrub-video"
-          muted
-          playsinline
-          preload="auto"
-          tabindex="-1"
-        ></video>
-      </div>
-    </section>
-
     <main id="resume" class="resume">
-      <div class="backdrop" aria-hidden="true"></div>
       <div class="resume-grid">
         <div id="resume-content" class="resume-panel"></div>
         <div class="avatar-col" aria-hidden="true">

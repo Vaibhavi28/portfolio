@@ -1,6 +1,6 @@
 # vaibhavikathepuri.tech
 
-Portfolio of Vaibhavi Kathepuri: scroll-scrubbed intro, a dojo-backed resume with an animated avatar
+Portfolio of Vaibhavi Kathepuri: scroll-driven intro, a dojo-backed resume with an animated avatar
 (desktop), and a full-screen contact finale. Static site, Vite + TypeScript, no runtime dependencies.
 
 ## Quick start
@@ -19,20 +19,20 @@ Node 22.12+. If `npm ci` crashes with `reading 'edgesOut'`, that's an npm 10 bug
 
 Raw clips are not committed. Put these in `raw/` (git-ignored), then run `npm run media` (needs ffmpeg 6+):
 
-| raw/ file        | what it is                      |
-| ---------------- | ------------------------------- |
-| `intro.mp4`      | opening shot (scroll-scrubbed)  |
-| `transition.mp4` | intro → dojo (scroll-scrubbed)  |
-| `idle.mp4`       | avatar idle loop                |
-| `point.mp4`      | avatar point (Projects)         |
-| `halfdraw.mp4`   | avatar half-draw (Experience)   |
-| `nod.mp4`        | avatar nod (finale, desktop)    |
-| `404.mp4`        | 404 page loop                   |
-| `ambient.mp4`    | finale ambient loop             |
-| `backdrop.png`   | dojo backdrop behind the resume |
+| raw/ file        | what it is                     |
+| ---------------- | ------------------------------ |
+| `intro.mp4`      | opening shot (scroll-scrubbed) |
+| `transition.mp4` | intro → dojo (scroll-scrubbed) |
+| `idle.mp4`       | avatar idle loop               |
+| `point.mp4`      | avatar point (Projects)        |
+| `halfdraw.mp4`   | avatar half-draw (Experience)  |
+| `nod.mp4`        | avatar nod (finale, desktop)   |
+| `404.mp4`        | 404 page loop                  |
+| `ambient.mp4`    | finale ambient loop            |
 
-Scrubbed clips are encoded all-intra (every frame a keyframe) so scrolling backwards is instant. Phones get
-9:16 centre crops. Commit the generated `public/media/` files.
+The intro and transition become one WebP frame sequence (`public/media/stage/`), painted on a canvas as you
+scroll — smoother and sharper than scrubbing a video. Its last frame is reused as the resume backdrop so the
+hand-off is pixel-identical. Phones get 9:16 centre crops. Commit the generated `public/media/` files.
 
 ## Editing content
 

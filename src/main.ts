@@ -6,16 +6,19 @@ import './styles/main.css';
 import { Avatar } from './avatar';
 import { sections, type AvatarClip } from './content';
 import { ramp, sectionProgress } from './lib/progress';
-import { Scrubber } from './lib/scrub';
 import {
   currentLayout,
   DESKTOP_QUERY,
+  frames,
+  isLandscape,
+  LANDSCAPE_QUERY,
   media,
   prefersReducedMotion,
   REDUCED_MOTION_QUERY,
   type Layout,
 } from './media';
 import { renderContact, renderResume } from './render';
+import { FrameStage } from './stage';
 
 function must<T extends Element>(selector: string, type: new () => T): T {
   const node = document.querySelector(selector);
@@ -24,12 +27,10 @@ function must<T extends Element>(selector: string, type: new () => T): T {
 }
 
 const root = document.documentElement;
-const introSection = must('#intro', HTMLElement);
-const introVideo = must('#intro-video', HTMLVideoElement);
+const stageSection = must('#stage', HTMLElement);
+const canvas = must('#stage-canvas', HTMLCanvasElement);
 const introTitle = must('#intro-title', HTMLElement);
 const introCue = must('#intro-cue', HTMLElement);
-const transitionSection = must('#transition', HTMLElement);
-const transitionVideo = must('#transition-video', HTMLVideoElement);
 const resume = must('#resume', HTMLElement);
 const resumeContent = must('#resume-content', HTMLElement);
 const avatarStage = must('#avatar-stage', HTMLElement);
@@ -42,10 +43,23 @@ const resumeSections = renderResume(resumeContent);
 renderContact(must('#contact-links', HTMLUListElement));
 must('#year', HTMLElement).textContent = String(new Date().getFullYear());
 
-// ---------- media sources (re-chosen when the layout flips) ----------
-
 let layout: Layout = currentLayout();
+let landscape = isLandscape();
 let reduced = prefersReducedMotion();
+
+// ---------- intro + transition: one frame sequence on a canvas ----------
+
+const stage = new FrameStage(canvas);
+root.style.setProperty('--frames', String(frames.count));
+
+function loadFrames(): void {
+  const set = landscape ? frames.landscape : frames.portrait;
+  // Reduced motion: only the first frame, shown as a still.
+  stage.use(set, reduced ? 1 : Infinity);
+  stage.resize();
+}
+
+// ---------- finale media ----------
 
 function setSource(video: HTMLVideoElement, src: string, poster?: string): void {
   if (poster) video.poster = poster;
@@ -54,66 +68,66 @@ function setSource(video: HTMLVideoElement, src: string, poster?: string): void 
   video.load();
 }
 
-function markFailed(video: HTMLVideoElement): void {
-  video.addEventListener('error', () => video.classList.add('is-failed'));
+for (const v of [ambientVideo, nodVideo]) {
+  v.addEventListener('error', () => v.classList.add('is-failed'));
 }
-[introVideo, transitionVideo, ambientVideo, nodVideo].forEach(markFailed);
 
-function applySources(): void {
+function applyMode(): void {
   root.classList.toggle('is-reduced', reduced);
   root.classList.toggle('is-desktop', layout === 'desktop');
-  const poster = layout === 'desktop' ? media.intro.posterDesktop : media.intro.posterMobile;
   if (reduced) {
-    introTitle.style.opacity = '';
-    introCue.style.opacity = '';
-    // Reduced motion: still posters only; nothing scrubs or autoplays.
-    introVideo.poster = poster;
-    transitionVideo.poster = media.backdrop;
-    ambientVideo.poster = media.ambient.poster;
-    for (const v of [introVideo, transitionVideo, ambientVideo, nodVideo]) {
+    for (const v of [ambientVideo, nodVideo]) {
       if (!v.hasAttribute('src')) continue;
       v.pause();
       v.removeAttribute('src');
-      v.load(); // drops the decoded frame so the poster shows again
+      v.load(); // drop the decoded frame so the poster shows
     }
+    ambientVideo.poster = media.ambient.poster;
+    introTitle.style.opacity = '';
+    introCue.style.opacity = '';
     return;
   }
-  setSource(introVideo, media.intro[layout], poster);
-  setSource(transitionVideo, media.transition[layout], media.backdrop);
   setSource(ambientVideo, media.ambient[layout], media.ambient.poster);
 }
-applySources();
 
-const introScrub = new Scrubber(introVideo);
-const transitionScrub = new Scrubber(transitionVideo);
-
-// ---------- scroll-driven intro + transition ----------
+// ---------- scroll ----------
 
 let frame = 0;
 function update(): void {
   frame = 0;
-  if (reduced) return;
   const vh = window.innerHeight;
-  const ir = introSection.getBoundingClientRect();
-  const ip = sectionProgress(ir.top, ir.height, vh);
-  if (ir.bottom > 0) introScrub.set(ip);
-  introTitle.style.opacity = String(1 - ramp(ip, 0.04, 0.16));
-  introCue.style.opacity = String(1 - ramp(ip, 0.0, 0.06));
+  root.classList.toggle('in-resume', resume.getBoundingClientRect().top < vh * 0.6);
+  if (reduced) {
+    root.classList.remove('stage-done');
+    return;
+  }
 
-  const tr = transitionSection.getBoundingClientRect();
-  if (tr.top < vh && tr.bottom > 0) transitionScrub.set(sectionProgress(tr.top, tr.height, vh));
-
-  skipButton.hidden = ir.bottom <= vh * 0.5;
+  const sr = stageSection.getBoundingClientRect();
+  const p = sectionProgress(sr.top, sr.height, vh);
+  if (sr.bottom > 0) stage.set(p);
+  // Once the last frame is up, hide the pin: the fixed backdrop underneath is that same frame,
+  // so instead of the canvas visibly sliding away, nothing moves at all.
+  root.classList.toggle('stage-done', p >= 1);
+  // The name fades as she starts walking.
+  introTitle.style.opacity = String(1 - ramp(p, 0.02, 0.1));
+  introCue.style.opacity = String(1 - ramp(p, 0, 0.03));
+  skipButton.hidden = sr.bottom <= vh * 1.2;
 }
 function schedule(): void {
   if (frame === 0) frame = requestAnimationFrame(update);
 }
 window.addEventListener('scroll', schedule, { passive: true });
-window.addEventListener('resize', schedule, { passive: true });
-schedule();
+window.addEventListener(
+  'resize',
+  () => {
+    stage.resize();
+    schedule();
+  },
+  { passive: true },
+);
 
 skipButton.addEventListener('click', () => {
-  resume.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  resume.scrollIntoView({ behavior: 'auto', block: 'start' });
   must('#about-title', HTMLElement).focus({ preventScroll: true });
 });
 
@@ -128,7 +142,7 @@ const nearResume = new IntersectionObserver(
       avatar.setVisible(e.isIntersecting);
     }
   },
-  { rootMargin: '50% 0px 50% 0px' },
+  { rootMargin: '100% 0px 50% 0px' },
 );
 
 const sectionWatch = new IntersectionObserver(
@@ -147,7 +161,9 @@ function syncAvatar(): void {
   if (want && !avatar) {
     avatar = new Avatar(avatarStage);
     nearResume.observe(resume);
-    resumeSections.forEach((s) => sectionWatch.observe(s));
+    resumeSections.forEach((s) => {
+      sectionWatch.observe(s);
+    });
   } else if (!want && avatar) {
     nearResume.disconnect();
     sectionWatch.disconnect();
@@ -155,7 +171,6 @@ function syncAvatar(): void {
     avatar = null;
   }
 }
-syncAvatar();
 
 // ---------- finale: ambient loop + one nod per visit ----------
 
@@ -178,17 +193,28 @@ const finaleWatch = new IntersectionObserver(
 );
 finaleWatch.observe(finale);
 
-// ---------- react to environment changes ----------
+// ---------- boot + environment changes ----------
+
+applyMode();
+loadFrames();
+syncAvatar();
+schedule();
 
 window.matchMedia(DESKTOP_QUERY).addEventListener('change', () => {
   layout = currentLayout();
-  applySources();
+  applyMode();
   syncAvatar();
+  schedule();
+});
+window.matchMedia(LANDSCAPE_QUERY).addEventListener('change', () => {
+  landscape = isLandscape();
+  loadFrames();
   schedule();
 });
 window.matchMedia(REDUCED_MOTION_QUERY).addEventListener('change', () => {
   reduced = prefersReducedMotion();
-  applySources();
+  applyMode();
+  loadFrames();
   syncAvatar();
   schedule();
 });
