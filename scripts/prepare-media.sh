@@ -21,9 +21,9 @@ SCRUB=(-g 1 -keyint_min 1 -sc_threshold 0 -bf 0)
 PHONE_CROP="crop=ih*9/16:ih,scale=-2:1280"
 
 echo "intro + transition (all-intra)"
-"${FF[@]}" -i "$RAW/intro.mp4" -vf "scale=-2:1080" "${H264[@]}" "${SCRUB[@]}" -crf 26 -preset veryfast "$OUT/intro-desktop.mp4"
+"${FF[@]}" -i "$RAW/intro.mp4" -vf "scale=-2:'min(ih,1080)'" "${H264[@]}" "${SCRUB[@]}" -crf 28 -preset veryfast "$OUT/intro-desktop.mp4"
 "${FF[@]}" -i "$RAW/intro.mp4" -vf "$PHONE_CROP" "${H264[@]}" "${SCRUB[@]}" -crf 28 -preset veryfast "$OUT/intro-mobile.mp4"
-"${FF[@]}" -i "$RAW/transition.mp4" -vf "scale=-2:1080" "${H264[@]}" "${SCRUB[@]}" -crf 26 -preset veryfast "$OUT/transition-desktop.mp4"
+"${FF[@]}" -i "$RAW/transition.mp4" -vf "scale=-2:'min(ih,1080)'" "${H264[@]}" "${SCRUB[@]}" -crf 28 -preset veryfast "$OUT/transition-desktop.mp4"
 "${FF[@]}" -i "$RAW/transition.mp4" -vf "$PHONE_CROP" "${H264[@]}" "${SCRUB[@]}" -crf 28 -preset veryfast "$OUT/transition-mobile.mp4"
 
 echo "avatar clips"
@@ -33,7 +33,7 @@ done
 "${FF[@]}" -i "$RAW/404.mp4" -vf "scale=-2:1112" "${H264[@]}" -crf 26 -preset veryfast "$OUT/avatar-404.mp4"
 
 echo "ambient loop"
-"${FF[@]}" -i "$RAW/ambient.mp4" -vf "scale=-2:1080" "${H264[@]}" -crf 27 -preset veryfast "$OUT/ambient-desktop.mp4"
+"${FF[@]}" -i "$RAW/ambient.mp4" -vf "scale=-2:'min(ih,1080)'" "${H264[@]}" -crf 27 -preset veryfast "$OUT/ambient-desktop.mp4"
 "${FF[@]}" -i "$RAW/ambient.mp4" -vf "$PHONE_CROP" "${H264[@]}" -crf 28 -preset veryfast "$OUT/ambient-mobile.mp4"
 
 echo "stills"

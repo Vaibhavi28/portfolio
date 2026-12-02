@@ -451,6 +451,7 @@ video.is-failed {
 /* ---------- 404 ---------- */
 .nf-main {
   position: relative;
+  background: #18031d; /* matches the clip's aura so letterboxing is invisible */
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
@@ -464,6 +465,13 @@ video.is-failed {
   height: 100%;
   object-fit: cover;
   opacity: 0.85;
+}
+@media (min-aspect-ratio: 3/4) {
+  /* Portrait clip on a wide screen: show the whole figure instead of a cropped torso. */
+  .nf-video {
+    object-fit: contain;
+    opacity: 1; /* any fade would reveal the clip's edges against the page */
+  }
 }
 .nf-text {
   position: relative;
