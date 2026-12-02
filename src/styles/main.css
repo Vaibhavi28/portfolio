@@ -1,0 +1,486 @@
+/* ---------- tokens (sampled from the intro + dojo clips) ---------- */
+:root {
+  --ink: #0b0d1a;
+  --panel: rgba(11, 13, 26, 0.86);
+  --text: #e8e4dc;
+  --muted: #a9a6c2;
+  --crimson: #ff4d5e;
+  --violet: #b48cff;
+  --line: rgba(180, 140, 255, 0.18);
+  --font-display: 'Dela Gothic One', 'Arial Black', sans-serif;
+  --font-body: 'Zen Kaku Gothic New', system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 100%;
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+a {
+  color: var(--violet);
+  text-underline-offset: 0.2em;
+}
+a:hover {
+  color: var(--crimson);
+}
+
+:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 3px;
+}
+[tabindex='-1']:focus {
+  outline: none;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  padding: 0.5rem 0.9rem;
+  background: var(--ink);
+  color: var(--text);
+  border: 1px solid var(--crimson);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+.skip-intro {
+  position: fixed;
+  right: var(--gutter);
+  bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  z-index: 50;
+  padding: 0.55rem 1.1rem;
+  font: 700 0.85rem/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text);
+  background: rgba(11, 13, 26, 0.6);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+.skip-intro:hover {
+  border-color: var(--crimson);
+}
+.skip-intro[hidden] {
+  display: none;
+}
+
+/* ---------- scroll-scrubbed sections ---------- */
+.scrub {
+  position: relative;
+  height: 400vh;
+  background: var(--ink);
+}
+.scrub--short {
+  height: 220vh;
+}
+.pin {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+}
+.scrub-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  background: var(--ink);
+}
+
+.intro-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: var(--gutter);
+  padding-bottom: calc(var(--gutter) + 3rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(11, 13, 26, 0.75), transparent 45%);
+}
+.intro-title {
+  margin: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.intro-name {
+  font-size: clamp(2.4rem, 8vw, 6.5rem);
+  text-shadow: 0 0 30px rgba(255, 77, 94, 0.35);
+}
+.intro-tagline {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(0.85rem, 1.6vw, 1.1rem);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.scroll-cue {
+  margin: 1.5rem 0 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.scroll-cue::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 2.5rem;
+  margin-top: 0.6rem;
+  background: linear-gradient(var(--crimson), transparent);
+  animation: cue 1.8s ease-in-out infinite;
+}
+@keyframes cue {
+  0%,
+  100% {
+    transform: scaleY(0.4);
+    transform-origin: top;
+  }
+  50% {
+    transform: scaleY(1);
+    transform-origin: top;
+  }
+}
+
+/* ---------- resume ---------- */
+.resume {
+  position: relative;
+  isolation: isolate;
+}
+.backdrop {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  margin-bottom: -100vh;
+  margin-bottom: -100svh;
+  z-index: -1;
+  background:
+    linear-gradient(rgba(11, 13, 26, 0.35), rgba(11, 13, 26, 0.55)),
+    url('/media/dojo-backdrop.webp') center / cover no-repeat,
+    var(--ink);
+}
+
+.resume-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding: 0 var(--gutter);
+}
+.resume-panel {
+  max-width: 46rem;
+  padding: clamp(2rem, 6vh, 5rem) clamp(1.25rem, 3vw, 3rem);
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.avatar-col {
+  display: none;
+}
+
+.resume-section {
+  padding: 3.5rem 0;
+  border-bottom: 1px solid var(--line);
+  scroll-margin-top: 1rem;
+}
+.resume-section:last-child {
+  border-bottom: 0;
+}
+.resume-section h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.9rem;
+  margin: 0 0 1.75rem;
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+}
+.index {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.2em;
+  color: var(--crimson);
+}
+.lede {
+  font-size: 1.08rem;
+  margin: 0 0 1rem;
+}
+.entry {
+  margin: 0 0 2.25rem;
+}
+.entry:last-child {
+  margin-bottom: 0;
+}
+.entry h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+}
+.entry--flagship {
+  padding-left: 1rem;
+  border-left: 2px solid var(--crimson);
+}
+.tag {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--violet);
+  border: 1px solid var(--line);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+}
+.meta,
+.stack,
+.dates {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+.dates {
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  margin-top: 0.15rem;
+}
+.stack {
+  color: var(--violet);
+}
+.bullets {
+  margin: 0.8rem 0 0;
+  padding-left: 1.1rem;
+}
+.bullets li {
+  margin-bottom: 0.45rem;
+}
+.bullets li::marker {
+  color: var(--crimson);
+}
+.entry-link {
+  margin: 0.6rem 0 0;
+  font-weight: 700;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .resume-grid {
+    grid-template-columns: minmax(0, 46rem) 1fr;
+    gap: clamp(1rem, 3vw, 3rem);
+  }
+  .avatar-col {
+    display: block;
+  }
+  .avatar-stage {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: grid;
+    place-items: end center;
+    /* Soft, smoky edges so the clip melts into the dojo. */
+    mask-image: radial-gradient(ellipse 48% 52% at 50% 55%, #000 60%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 48% 52% at 50% 55%, #000 60%, transparent 100%);
+  }
+  .avatar-clip {
+    grid-area: 1 / 1;
+    height: 92vh;
+    width: auto;
+    max-width: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 180ms linear;
+  }
+  .avatar-clip.is-active {
+    opacity: 1;
+  }
+}
+
+/* ---------- finale ---------- */
+.finale {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  overflow: hidden;
+  background: var(--ink);
+}
+.finale-ambient,
+.finale-nod {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.finale-nod {
+  display: none;
+}
+.finale-content {
+  position: relative;
+  align-self: end;
+  padding: var(--gutter);
+  background: linear-gradient(to top, rgba(11, 13, 26, 0.85), transparent);
+}
+.finale-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 7vw, 5.5rem);
+  text-shadow: 0 0 30px rgba(180, 140, 255, 0.35);
+}
+.finale-sub {
+  margin: 0.5rem 0 1.5rem;
+  color: var(--muted);
+}
+.contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contact-link {
+  display: inline-block;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(11, 13, 26, 0.6);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.contact-link:hover {
+  border-color: var(--crimson);
+  color: var(--text);
+}
+.footer {
+  position: relative;
+  padding: 1rem var(--gutter) calc(1rem + env(safe-area-inset-bottom));
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--ink);
+}
+.footer p {
+  margin: 0;
+}
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .finale-nod {
+    display: block;
+    left: auto;
+    width: 45%;
+    object-fit: contain;
+    object-position: bottom center;
+    mask-image: radial-gradient(ellipse 48% 52% at 50% 55%, #000 60%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 48% 52% at 50% 55%, #000 60%, transparent 100%);
+  }
+}
+
+/* ---------- failure + reduced motion ---------- */
+video.is-failed {
+  visibility: hidden;
+}
+.is-reduced .scrub {
+  height: 100vh;
+  height: 100svh;
+}
+.is-reduced .skip-intro {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.noscript {
+  padding: 2rem var(--gutter);
+}
+
+/* ---------- 404 ---------- */
+.nf-main {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.nf-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.85;
+}
+.nf-text {
+  position: relative;
+  text-align: center;
+  padding: 2rem;
+  background: radial-gradient(rgba(11, 13, 26, 0.8), transparent 70%);
+}
+.nf-code {
+  margin: 0;
+  font-size: clamp(5rem, 20vw, 12rem);
+  color: var(--crimson);
+  text-shadow: 0 0 40px rgba(255, 77, 94, 0.4);
+}
+.nf-msg {
+  margin: 0 0 1.5rem;
+  color: var(--muted);
+}
+.nf-home {
+  font-weight: 700;
+}

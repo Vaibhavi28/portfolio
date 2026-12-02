@@ -1,0 +1,10 @@
+node_modules/
+dist/
+coverage/
+raw/
+.env
+.env.*
+*.log
+.DS_Store
+.vercel
+.netlify

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Vaibhavi Kathepuri — Offensive Security &amp; AI Security</title>
+    <meta
+      name="description"
+      content="Vaibhavi Kathepuri — red team member at Penn State CCSO, MS Cybersecurity candidate, creator of BinExplain (SIGCITE ’26)."
+    />
+    <meta name="theme-color" content="#0b0d1a" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <link rel="canonical" href="https://vaibhavikathepuri.tech/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://vaibhavikathepuri.tech/" />
+    <meta property="og:title" content="Vaibhavi Kathepuri — Offensive Security & AI Security" />
+    <meta property="og:description" content="Red teaming, binary exploitation and AI security." />
+    <meta property="og:image" content="https://vaibhavikathepuri.tech/media/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="preload"
+      href="/media/intro-poster.webp"
+      as="image"
+      media="(min-width: 900px) and (min-aspect-ratio: 1/1)"
+    />
+    <link
+      rel="preload"
+      href="/media/intro-mobile-poster.webp"
+      as="image"
+      media="not ((min-width: 900px) and (min-aspect-ratio: 1/1))"
+    />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#resume">Skip to content</a>
+    <button id="skip-intro" class="skip-intro" type="button">Skip intro</button>
+
+    <section id="intro" class="scrub" aria-label="Intro">
+      <div class="pin">
+        <video
+          id="intro-video"
+          class="scrub-video"
+          muted
+          playsinline
+          preload="auto"
+          aria-hidden="true"
+          tabindex="-1"
+        ></video>
+        <div class="intro-overlay">
+          <h1 id="intro-title" class="intro-title">
+            <span class="intro-name">Vaibhavi Kathepuri</span>
+            <span class="intro-tagline">Offensive security · AI security</span>
+          </h1>
+          <p id="intro-cue" class="scroll-cue" aria-hidden="true">Scroll</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="transition" class="scrub scrub--short" aria-hidden="true">
+      <div class="pin">
+        <video
+          id="transition-video"
+          class="scrub-video"
+          muted
+          playsinline
+          preload="auto"
+          tabindex="-1"
+        ></video>
+      </div>
+    </section>
+
+    <main id="resume" class="resume">
+      <div class="backdrop" aria-hidden="true"></div>
+      <div class="resume-grid">
+        <div id="resume-content" class="resume-panel"></div>
+        <div class="avatar-col" aria-hidden="true">
+          <div id="avatar-stage" class="avatar-stage"></div>
+        </div>
+      </div>
+    </main>
+
+    <section id="finale" class="finale" aria-labelledby="contact-title">
+      <video
+        id="ambient-video"
+        class="finale-ambient"
+        muted
+        playsinline
+        loop
+        preload="metadata"
+        aria-hidden="true"
+        tabindex="-1"
+      ></video>
+      <video
+        id="finale-nod"
+        class="finale-nod"
+        muted
+        playsinline
+        preload="none"
+        aria-hidden="true"
+        tabindex="-1"
+      ></video>
+      <div class="finale-content">
+        <h2 id="contact-title" class="finale-title">Let’s talk</h2>
+        <p class="finale-sub">Open to offensive security and AI security roles.</p>
+        <ul id="contact-links" class="contact-links"></ul>
+      </div>
+      <footer class="footer">
+        <p>© <span id="year"></span> Vaibhavi Kathepuri</p>
+      </footer>
+    </section>
+
+    <noscript>
+      <p class="noscript">
+        This site needs JavaScript for its resume. Reach me at kathepurivaibhavi@gmail.com.
+      </p>
+    </noscript>
+  </body>
+</html>

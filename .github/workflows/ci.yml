@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run headers
+      - run: npm test
+      - run: npm run build
+      - name: No inline scripts or styles in built HTML
+        run: |
+          if grep -nE '<style|style=' dist/*.html; then echo "Inline style found" && exit 1; fi
+          if grep -n '<script' dist/*.html | grep -v 'src='; then echo "Inline script found" && exit 1; fi
