@@ -28,14 +28,27 @@ trap 'rm -rf "$TMP"' EXIT
   -c:v ffv1 "$TMP/stage.mkv"
 rm -rf "$OUT/stage"
 mkdir -p "$OUT/stage/d" "$OUT/stage/m"
-"${FF[@]}" -i "$TMP/stage.mkv" -c:v libwebp -quality 80 -compression_level 6 "$OUT/stage/d/%04d.webp"
-"${FF[@]}" -i "$TMP/stage.mkv" -vf "crop=ih*9/16:ih" -c:v libwebp -quality 80 -compression_level 6 "$OUT/stage/m/%04d.webp"
+if [[ -d "$RAW/stage-2x" ]] && [[ $(find "$RAW/stage-2x" -name '*.png' | wc -l) -eq $(ffprobe -v error -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$TMP/stage.mkv") ]]; then
+  # Sharpened frames from scripts/upscale/run.sh: deliver at 1080p.
+  echo "  using upscaled frames from $RAW/stage-2x"
+  SRC=(-framerate 24 -start_number 1 -i "$RAW/stage-2x/%04d.png")
+  DVF="scale=-2:1080:flags=lanczos"
+  MVF="crop=ih*9/16:ih,scale=-2:1080:flags=lanczos"
+  Q=72
+else
+  SRC=(-i "$TMP/stage.mkv")
+  DVF="null"
+  MVF="crop=ih*9/16:ih"
+  Q=80
+fi
+"${FF[@]}" "${SRC[@]}" -vf "$DVF" -c:v libwebp -quality "$Q" -compression_level 6 "$OUT/stage/d/%04d.webp"
+"${FF[@]}" "${SRC[@]}" -vf "$MVF" -c:v libwebp -quality "$Q" -compression_level 6 "$OUT/stage/m/%04d.webp"
 COUNT=$(find "$OUT/stage/d" -name '*.webp' | wc -l)
-read -r DW DH < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$TMP/stage.mkv" | tr x ' ')
-MW=$(( DH * 9 / 16 ))
+read -r DW DH < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT/stage/d/0001.webp" | tr x ' ')
+read -r MW MH < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT/stage/m/0001.webp" | tr x ' ')
 INTRO=$(ffprobe -v error -count_frames -select_streams v:0 -show_entries stream=nb_read_frames -of csv=p=0 "$RAW/intro.mp4")
 printf '{\n  "count": %d,\n  "intro": %d,\n  "desktop": { "width": %d, "height": %d },\n  "mobile": { "width": %d, "height": %d }\n}\n' \
-  "$COUNT" "$INTRO" "$DW" "$DH" "$MW" "$DH" > src/stage.json
+  "$COUNT" "$INTRO" "$DW" "$DH" "$MW" "$MH" > src/stage.json
 # The resume backdrop is the sequence's last frame, so the hand-off is pixel-identical.
 LAST=$(printf '%04d' "$COUNT")
 cp "$OUT/stage/d/$LAST.webp" "$OUT/dojo-backdrop.webp"

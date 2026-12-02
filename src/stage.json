@@ -1,12 +1,6 @@
 {
   "count": 434,
   "intro": 337,
-  "desktop": {
-    "width": 1280,
-    "height": 720
-  },
-  "mobile": {
-    "width": 405,
-    "height": 720
-  }
+  "desktop": { "width": 1920, "height": 1080 },
+  "mobile": { "width": 608, "height": 1080 }
 }

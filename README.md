@@ -32,7 +32,11 @@ Raw clips are not committed. Put these in `raw/` (git-ignored), then run `npm ru
 
 The intro and transition become one WebP frame sequence (`public/media/stage/`), painted on a canvas as you
 scroll — smoother and sharper than scrubbing a video. Its last frame is reused as the resume backdrop so the
-hand-off is pixel-identical. Phones get 9:16 centre crops. Commit the generated `public/media/` files.
+hand-off is pixel-identical. Phones get 9:16 centre crops.
+
+Optional sharpening: `bash scripts/upscale/run.sh` upscales those frames 2× with Real-ESRGAN's anime-video model
+(CPU, ~1 hour, no GPU or paid service). Run it before `npm run media`, which picks the sharpened frames up
+automatically. Commit the generated `public/media/` files.
 
 ## Editing content
 

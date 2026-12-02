@@ -9,7 +9,7 @@ export interface FrameSet {
 
 const CONCURRENCY = 6;
 /** Fraction of the remaining distance covered per animation frame (higher = snappier). */
-const EASE = 0.14;
+const DEFAULT_EASE = 0.14;
 
 /**
  * Paints a numbered image sequence onto a canvas according to scroll progress.
@@ -32,6 +32,8 @@ export class FrameStage {
   private done = 0;
   /** Called as frames arrive: (loaded, total). */
   onProgress: ((loaded: number, total: number) => void) | null = null;
+  /** 1 = follow the scroll exactly (when the page scroll is already smoothed). */
+  ease = DEFAULT_EASE;
   private generation = 0;
   private readonly ctx: CanvasRenderingContext2D;
 
@@ -84,7 +86,7 @@ export class FrameStage {
   /** Scroll progress 0..1 through the sequence. Cheap to call every frame. */
   set(progress: number, instant = false): void {
     this.target = clamp(progress);
-    if (instant || Math.abs(this.target - this.current) > 0.5) {
+    if (instant || this.ease >= 1 || Math.abs(this.target - this.current) > 0.5) {
       // Jumps (skip button, anchor links, first paint) shouldn't fast-forward through the film.
       this.current = this.target;
       this.paint();
@@ -97,7 +99,7 @@ export class FrameStage {
     this.raf = 0;
     const gap = this.target - this.current;
     const frameGap = Math.abs(gap) * Math.max(1, this.images.length - 1);
-    this.current = frameGap < 0.25 ? this.target : this.current + gap * EASE;
+    this.current = frameGap < 0.25 ? this.target : this.current + gap * this.ease;
     this.paint();
     if (this.current !== this.target) this.raf = requestAnimationFrame(this.tick);
   };

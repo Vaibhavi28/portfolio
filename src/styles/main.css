@@ -299,6 +299,13 @@ a:hover {
   font-size: 1.08rem;
   margin: 0 0 1rem;
 }
+.reveal .w {
+  color: rgba(232, 228, 220, 0.18);
+  transition: color 250ms ease;
+}
+.reveal .w.is-lit {
+  color: var(--text);
+}
 .entry {
   margin: 0 0 2.25rem;
 }

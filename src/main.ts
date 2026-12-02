@@ -3,6 +3,9 @@ import '@fontsource/inter/latin-400.css';
 import '@fontsource/inter/latin-600.css';
 import './styles/main.css';
 
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
 import { Avatar } from './avatar';
 import { sections, type AvatarClip } from './content';
 import { ramp, sectionProgress } from './lib/progress';
@@ -43,6 +46,8 @@ const loaderBar = must('#stage-loader-bar', HTMLElement);
 const loaderText = must('#stage-loader-text', HTMLElement);
 
 const resumeSections = renderResume(resumeContent);
+const aboutSection = must('#about', HTMLElement);
+const aboutWords = [...aboutSection.querySelectorAll<HTMLElement>('.reveal .w')];
 renderContact(must('#contact-links', HTMLUListElement));
 must('#year', HTMLElement).textContent = String(new Date().getFullYear());
 
@@ -103,6 +108,28 @@ function applyMode(): void {
   setSource(ambientVideo, media.ambient[layout], media.ambient.poster);
 }
 
+// ---------- smooth scrolling ----------
+// Wheel input glides with inertia (touch keeps native momentum). Everything scroll-driven
+// reads the smoothed position, which is what makes the intro feel continuous.
+let lenis: Lenis | null = null;
+function syncSmoothScroll(): void {
+  if (!reduced && !lenis) {
+    lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true });
+    lenis.on('scroll', schedule);
+    const loop = (time: number): void => {
+      if (!lenis) return;
+      lenis.raf(time);
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    stage.ease = 1; // the page scroll is already eased; don't ease twice
+  } else if (reduced && lenis) {
+    lenis.destroy();
+    lenis = null;
+    stage.ease = 0.14;
+  }
+}
+
 // ---------- scroll ----------
 
 let frame = 0;
@@ -110,6 +137,7 @@ function update(): void {
   frame = 0;
   const vh = window.innerHeight;
   root.classList.toggle('in-resume', resume.getBoundingClientRect().top < vh * 0.6);
+  revealWords(vh);
   if (reduced) {
     root.classList.remove('stage-done');
     return;
@@ -126,6 +154,17 @@ function update(): void {
   introCue.style.opacity = String(1 - ramp(p, 0, 0.03));
   skipButton.hidden = sr.bottom <= vh * 1.2;
 }
+let litWords = -1;
+function revealWords(vh: number): void {
+  const r = aboutSection.getBoundingClientRect();
+  // From the section top at 85% of the screen until it reaches 20%.
+  const p = reduced ? 1 : ramp((vh * 0.85 - r.top) / (vh * 0.65), 0, 1);
+  const lit = Math.round(p * aboutWords.length);
+  if (lit === litWords) return;
+  litWords = lit;
+  aboutWords.forEach((w, i) => w.classList.toggle('is-lit', i < lit));
+}
+
 function schedule(): void {
   if (frame === 0) frame = requestAnimationFrame(update);
 }
@@ -140,7 +179,8 @@ window.addEventListener(
 );
 
 skipButton.addEventListener('click', () => {
-  resume.scrollIntoView({ behavior: 'auto', block: 'start' });
+  if (lenis) lenis.scrollTo(resume, { immediate: true, force: true });
+  else resume.scrollIntoView({ behavior: 'auto', block: 'start' });
   must('#about-title', HTMLElement).focus({ preventScroll: true });
 });
 
@@ -209,6 +249,7 @@ finaleWatch.observe(finale);
 // ---------- boot + environment changes ----------
 
 applyMode();
+syncSmoothScroll();
 loadFrames();
 syncAvatar();
 schedule();
@@ -227,6 +268,7 @@ window.matchMedia(LANDSCAPE_QUERY).addEventListener('change', () => {
 window.matchMedia(REDUCED_MOTION_QUERY).addEventListener('change', () => {
   reduced = prefersReducedMotion();
   applyMode();
+  syncSmoothScroll();
   loadFrames();
   syncAvatar();
   schedule();

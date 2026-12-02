@@ -19,7 +19,15 @@ function bulletList(items: string[]): HTMLUListElement {
 }
 
 const renderers: Record<SectionId, () => Node[]> = {
-  about: () => profile.about.map((p) => el('p', { className: 'lede' }, p)),
+  // Words light up as you scroll through About (see main.ts). Each word is its own text node.
+  about: () =>
+    profile.about.map((p) =>
+      el(
+        'p',
+        { className: 'lede reveal' },
+        ...p.split(/(\s+)/).map((part) => (/^\s+$/.test(part) ? part : el('span', { className: 'w' }, part))),
+      ),
+    ),
 
   education: () =>
     education.map((d) =>
