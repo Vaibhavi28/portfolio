@@ -38,6 +38,9 @@ const finale = must('#finale', HTMLElement);
 const ambientVideo = must('#ambient-video', HTMLVideoElement);
 const nodVideo = must('#finale-nod', HTMLVideoElement);
 const skipButton = must('#skip-intro', HTMLButtonElement);
+const loader = must('#stage-loader', HTMLElement);
+const loaderBar = must('#stage-loader-bar', HTMLElement);
+const loaderText = must('#stage-loader-text', HTMLElement);
 
 const resumeSections = renderResume(resumeContent);
 renderContact(must('#contact-links', HTMLUListElement));
@@ -50,6 +53,16 @@ let reduced = prefersReducedMotion();
 // ---------- intro + transition: one frame sequence on a canvas ----------
 
 const stage = new FrameStage(canvas);
+// Hold the intro behind a loader until every frame is in memory: a half-loaded sequence
+// plays in visible jumps, which looks broken on slow connections.
+stage.onProgress = (loaded, total): void => {
+  const pct = total === 0 ? 100 : Math.floor((loaded / total) * 100);
+  loaderBar.style.transform = `scaleX(${String(pct / 100)})`;
+  loaderText.textContent = `${String(pct)}%`;
+  const ready = loaded >= total;
+  root.classList.toggle('stage-loading', !ready);
+  loader.setAttribute('aria-hidden', String(ready));
+};
 root.style.setProperty('--frames', String(frames.count));
 
 function loadFrames(): void {

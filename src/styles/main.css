@@ -123,9 +123,9 @@ a:hover {
 }
 .stage {
   position: relative;
-  /* ~9px of scroll per frame, plus one screen while pinned. */
-  height: calc(var(--frames, 434) * 9px + 100vh);
-  height: calc(var(--frames, 434) * 9px + 100svh);
+  /* ~20px of scroll per frame (about 9 screens for the whole film), plus one screen while pinned. */
+  height: calc(var(--frames, 434) * 20px + 100vh);
+  height: calc(var(--frames, 434) * 20px + 100svh);
 }
 .pin {
   position: sticky;
@@ -143,6 +143,50 @@ a:hover {
 }
 .stage-done .pin {
   visibility: hidden;
+}
+.stage-loader {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  gap: 1rem;
+  justify-items: center;
+  background: rgba(11, 13, 26, 0.82);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 500ms ease,
+    visibility 0s linear 500ms;
+}
+.stage-loading .stage-loader {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+/* Nothing to scroll through until the film is ready; the skip button still works. */
+.stage-loading .intro-overlay {
+  opacity: 0;
+}
+.stage-loader-track {
+  width: min(16rem, 60vw);
+  height: 2px;
+  background: var(--line);
+  overflow: hidden;
+}
+.stage-loader-bar {
+  height: 100%;
+  background: var(--crimson);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms linear;
+}
+.stage-loader-label {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 .stage-canvas {
   display: block;
