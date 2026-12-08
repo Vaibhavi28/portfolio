@@ -115,10 +115,18 @@ a:hover {
   inset: 0;
   z-index: -1;
   background: url('/media/dojo-backdrop.webp') center / cover no-repeat var(--ink);
+  background-image: image-set(
+    url('/media/dojo-backdrop.avif') type('image/avif'),
+    url('/media/dojo-backdrop.webp') type('image/webp')
+  );
 }
 @media not all and (min-aspect-ratio: 1/1) {
   .backdrop {
     background-image: url('/media/dojo-backdrop-mobile.webp');
+    background-image: image-set(
+      url('/media/dojo-backdrop-mobile.avif') type('image/avif'),
+      url('/media/dojo-backdrop-mobile.webp') type('image/webp')
+    );
   }
 }
 .stage {
@@ -135,58 +143,22 @@ a:hover {
   overflow: hidden;
   /* Shown only until the first frame paints. */
   background: url('/media/stage/d/0001.webp') center / cover no-repeat var(--ink);
+  background-image: image-set(
+    url('/media/stage/d/0001.avif') type('image/avif'),
+    url('/media/stage/d/0001.webp') type('image/webp')
+  );
 }
 @media not all and (min-aspect-ratio: 1/1) {
   .pin {
     background-image: url('/media/stage/m/0001.webp');
+    background-image: image-set(
+      url('/media/stage/m/0001.avif') type('image/avif'),
+      url('/media/stage/m/0001.webp') type('image/webp')
+    );
   }
 }
 .stage-done .pin {
   visibility: hidden;
-}
-.stage-loader {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  display: grid;
-  place-content: center;
-  gap: 1rem;
-  justify-items: center;
-  background: rgba(11, 13, 26, 0.82);
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 500ms ease,
-    visibility 0s linear 500ms;
-}
-.stage-loading .stage-loader {
-  opacity: 1;
-  visibility: visible;
-  transition: none;
-}
-/* Nothing to scroll through until the film is ready; the skip button still works. */
-.stage-loading .intro-overlay {
-  opacity: 0;
-}
-.stage-loader-track {
-  width: min(16rem, 60vw);
-  height: 2px;
-  background: var(--line);
-  overflow: hidden;
-}
-.stage-loader-bar {
-  height: 100%;
-  background: var(--crimson);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 150ms linear;
-}
-.stage-loader-label {
-  margin: 0;
-  font-size: 0.75rem;
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  color: var(--muted);
 }
 .stage-canvas {
   display: block;

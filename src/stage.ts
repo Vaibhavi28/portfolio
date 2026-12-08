@@ -1,39 +1,56 @@
-import { coverRect, nearestLoaded, progressiveOrder } from './lib/frames';
+import { blendPair, coverRect, nearestLoaded, nextToLoad } from './lib/frames';
 import { clamp } from './lib/progress';
 
 export interface FrameSet {
-  /** Directory under /media holding 0001.webp … NNNN.webp. */
+  /** Directory under /media holding 0001.<ext> … NNNN.<ext>. */
   dir: string;
   count: number;
 }
 
 const CONCURRENCY = 6;
-/** Fraction of the remaining distance covered per animation frame (higher = snappier). */
-const DEFAULT_EASE = 0.14;
+/** Decoded frames kept ready around the viewer: a few behind, more ahead. */
+const DECODE_BEHIND = 4;
+const DECODE_AHEAD = 20;
+
+/** Detect AVIF by decoding the set's real first frame (needed first anyway). */
+function supportsAvif(dir: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = (): void => {
+      resolve(img.naturalWidth > 0);
+    };
+    img.onerror = (): void => {
+      resolve(false);
+    };
+    img.src = `${dir}/0001.avif`;
+  });
+}
 
 /**
  * Paints a numbered image sequence onto a canvas according to scroll progress.
- * Replaces <video> scrubbing: no decoder seeks, so no stutter, and frames keep full quality.
  *
- * Bugs guarded against:
- * - Switching sets (rotate phone) mid-load: a generation counter discards stale loads.
- * - Blank canvas while frames arrive: always draws the nearest frame that has loaded.
- * - Blurry canvas on HiDPI / wrong size after resize: backing store tracks CSS size × DPR (capped at 2).
+ * - No loading screen: frames stream in, nearest-to-the-viewer first, and the closest loaded
+ *   frame is shown meanwhile.
+ * - Frames around the viewer are decoded ahead of time (ImageBitmap), so drawing never stalls
+ *   on a decode; bitmaps outside that window are released to bound memory.
+ * - Adjacent frames are cross-blended by the fractional position, so slow scrolling is fluid
+ *   motion instead of a flipbook.
+ * - A generation counter discards stale loads when the set changes (e.g. phone rotation).
  */
 export class FrameStage {
   private images: (HTMLImageElement | null)[] = [];
+  private bitmaps = new Map<number, ImageBitmap>();
+  private decoding = new Set<number>();
+  private requested = new Uint8Array(0);
   private loaded = new Uint8Array(0);
-  private drawn = -1;
-  private target = 0;
-  /** Eased position that chases `target`, so wheel ticks glide instead of jumping. */
-  private current = 0;
-  private raf = 0;
-  private total = 0;
-  private done = 0;
-  /** Called as frames arrive: (loaded, total). */
-  onProgress: ((loaded: number, total: number) => void) | null = null;
-  /** 1 = follow the scroll exactly (when the page scroll is already smoothed). */
-  ease = DEFAULT_EASE;
+  private inFlight = 0;
+  private limit = Infinity;
+  private set: FrameSet | null = null;
+  private ext = 'webp';
+  private position = 0;
+  /** Frame index the decode window / load queue were last aimed at. */
+  private aimedAt = -1;
+  private lastKey = '';
   private generation = 0;
   private readonly ctx: CanvasRenderingContext2D;
 
@@ -43,66 +60,112 @@ export class FrameStage {
     this.ctx = ctx;
   }
 
-  /** Start (or restart) loading a set. `limit` loads only the first N frames (reduced motion). */
+  /** Start (or restart) streaming a set. `limit` loads only the first N frames (reduced motion). */
   use(set: FrameSet, limit = Infinity): void {
     const gen = ++this.generation;
+    this.releaseBitmaps();
+    this.set = set;
+    this.limit = Math.min(limit, set.count);
     this.images = new Array<HTMLImageElement | null>(set.count).fill(null);
+    this.requested = new Uint8Array(set.count);
     this.loaded = new Uint8Array(set.count);
-    this.drawn = -1;
-
-    const queue = progressiveOrder(set.count).filter((i) => i < limit);
-    this.total = queue.length;
-    this.done = 0;
-    this.onProgress?.(0, this.total);
-    const settle = (): void => {
-      this.done++;
-      this.onProgress?.(this.done, this.total);
-    };
-    const next = (): void => {
+    this.inFlight = 0;
+    this.lastKey = '';
+    this.aimedAt = -1;
+    void supportsAvif(set.dir).then((avif) => {
       if (gen !== this.generation) return;
-      const i = queue.shift();
-      if (i === undefined) return;
-      const img = new Image();
-      img.decoding = 'async';
-      img.onload = (): void => {
-        if (gen !== this.generation) return;
-        this.images[i] = img;
-        this.loaded[i] = 1;
-        // Repaint if this frame is closer to where the user is than what's on screen.
-        const want = Math.round(this.current * (set.count - 1));
-        if (this.drawn < 0 || Math.abs(i - want) < Math.abs(this.drawn - want)) this.paint();
-        settle();
-        next();
-      };
-      img.onerror = (): void => {
-        settle();
-        next();
-      };
-      img.src = `${set.dir}/${String(i + 1).padStart(4, '0')}.webp`;
+      this.ext = avif ? 'avif' : 'webp';
+      this.pump(gen);
+    });
+  }
+
+  private pump(gen: number): void {
+    const set = this.set;
+    if (!set) return;
+    while (this.inFlight < CONCURRENCY) {
+      const i = nextToLoad(this.position * (set.count - 1), this.requested);
+      if (i < 0 || i >= this.limit) return;
+      this.requested[i] = 1;
+      this.inFlight++;
+      this.fetchFrame(i, gen, this.ext);
+    }
+  }
+
+  private fetchFrame(i: number, gen: number, ext: string): void {
+    const set = this.set;
+    if (!set) return;
+    const img = new Image();
+    img.decoding = 'async';
+    const done = (): void => {
+      if (gen !== this.generation) return;
+      this.inFlight--;
+      this.pump(gen);
     };
-    for (let k = 0; k < CONCURRENCY; k++) next();
+    img.onload = (): void => {
+      if (gen !== this.generation) return;
+      this.images[i] = img;
+      this.loaded[i] = 1;
+      this.refreshWindow();
+      this.paint();
+      done();
+    };
+    img.onerror = (): void => {
+      if (gen !== this.generation) return;
+      if (ext === 'avif') {
+        // One bad AVIF (or a host that mislabels it): retry this frame as WebP.
+        this.fetchFrame(i, gen, 'webp');
+        return;
+      }
+      done();
+    };
+    img.src = `${set.dir}/${String(i + 1).padStart(4, '0')}.${ext}`;
+  }
+
+  /** Keep decoded bitmaps for the frames around the viewer; free the rest. */
+  private refreshWindow(): void {
+    const n = this.images.length;
+    if (n === 0 || typeof createImageBitmap !== 'function') return;
+    const c = Math.round(this.position * (n - 1));
+    const lo = Math.max(0, c - DECODE_BEHIND);
+    const hi = Math.min(n - 1, c + DECODE_AHEAD);
+    for (const [i, bmp] of this.bitmaps) {
+      if (i < lo || i > hi) {
+        bmp.close();
+        this.bitmaps.delete(i);
+      }
+    }
+    const gen = this.generation;
+    for (let i = lo; i <= hi; i++) {
+      const img = this.images[i];
+      if (!img || this.bitmaps.has(i) || this.decoding.has(i)) continue;
+      this.decoding.add(i);
+      createImageBitmap(img)
+        .then((bmp) => {
+          this.decoding.delete(i);
+          const cc = Math.round(this.position * (n - 1));
+          if (gen !== this.generation || i < cc - DECODE_BEHIND - 2 || i > cc + DECODE_AHEAD + 2) {
+            bmp.close();
+            return;
+          }
+          this.bitmaps.set(i, bmp);
+        })
+        .catch(() => this.decoding.delete(i));
+    }
   }
 
   /** Scroll progress 0..1 through the sequence. Cheap to call every frame. */
-  set(progress: number, instant = false): void {
-    this.target = clamp(progress);
-    if (instant || this.ease >= 1 || Math.abs(this.target - this.current) > 0.5) {
-      // Jumps (skip button, anchor links, first paint) shouldn't fast-forward through the film.
-      this.current = this.target;
-      this.paint();
-      return;
+  setProgress(progress: number): void {
+    this.position = clamp(progress);
+    // Re-aim decoding and loading whenever the viewer reaches a new frame. (Comparing with the
+    // last *aim*, not the last call: slow glides move a fraction of a frame per call.)
+    const frame = Math.round(this.position * Math.max(0, this.images.length - 1));
+    if (frame !== this.aimedAt) {
+      this.aimedAt = frame;
+      this.refreshWindow();
+      this.pump(this.generation);
     }
-    if (this.raf === 0) this.raf = requestAnimationFrame(this.tick);
-  }
-
-  private readonly tick = (): void => {
-    this.raf = 0;
-    const gap = this.target - this.current;
-    const frameGap = Math.abs(gap) * Math.max(1, this.images.length - 1);
-    this.current = frameGap < 0.25 ? this.target : this.current + gap * this.ease;
     this.paint();
-    if (this.current !== this.target) this.raf = requestAnimationFrame(this.tick);
-  };
+  }
 
   resize(): void {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -112,31 +175,84 @@ export class FrameStage {
     if (this.canvas.width !== w || this.canvas.height !== h) {
       this.canvas.width = w;
       this.canvas.height = h;
-      this.drawn = -1; // resizing clears the canvas
+      this.lastKey = ''; // resizing clears the canvas
     }
     this.paint();
   }
 
-  private paint(): void {
-    const count = this.images.length;
-    if (count === 0) return;
-    const i = nearestLoaded(this.current * (count - 1), this.loaded);
-    if (i < 0 || i === this.drawn) return;
-    const img = this.images[i];
-    if (!img) return;
+  private hits = 0;
+  private misses = 0;
+
+  /**
+   * What to draw for frame i. A pre-decoded bitmap if we have one. Otherwise the nearest
+   * decoded frame behind it (a few ms late is invisible; a main-thread decode is a visible
+   * hitch). The raw image is the last resort, used only before anything is decoded.
+   */
+  private source(i: number): ImageBitmap | HTMLImageElement | null {
+    const bmp = this.bitmaps.get(i);
+    if (bmp) {
+      this.hits++;
+      return bmp;
+    }
+    this.misses++;
+    for (let f = i - 1; f >= i - DECODE_AHEAD && f >= 0; f--) {
+      const near = this.bitmaps.get(f);
+      if (near) return near;
+    }
+    return this.images[i] ?? null;
+  }
+
+  private draw(src: ImageBitmap | HTMLImageElement, alpha: number): void {
     const { width, height } = this.canvas;
-    if (width === 0 || height === 0) return;
-    const r = coverRect(img.naturalWidth, img.naturalHeight, width, height);
+    const iw = src instanceof HTMLImageElement ? src.naturalWidth : src.width;
+    const ih = src instanceof HTMLImageElement ? src.naturalHeight : src.height;
+    const r = coverRect(iw, ih, width, height);
+    this.ctx.globalAlpha = alpha;
+    this.ctx.drawImage(src, r.sx, r.sy, r.sw, r.sh, 0, 0, width, height);
+  }
+
+  private paint(): void {
+    const n = this.images.length;
+    if (n === 0 || this.canvas.width === 0) return;
+    const pair = blendPair(this.position * (n - 1), this.loaded);
+    if (!pair) return;
+    // Quantise the blend so a page at rest stops repainting.
+    const mix = Math.round(pair.mix * 32) / 32;
+    const key = `${String(pair.a)}:${String(pair.b)}:${String(mix)}`;
+    if (key === this.lastKey) return;
+    const a = this.source(pair.a);
+    if (!a) return;
+    // Blend only between two frames that are both decoded and distinct.
+    const bReady = pair.b !== pair.a && mix > 0 ? this.bitmaps.get(pair.b) : undefined;
     this.ctx.imageSmoothingQuality = 'high';
-    this.ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, 0, 0, width, height);
-    this.drawn = i;
+    this.draw(a, 1);
+    if (bReady && a === this.bitmaps.get(pair.a)) this.draw(bReady, mix);
+    this.ctx.globalAlpha = 1;
+    this.lastKey = key;
+  }
+
+  private releaseBitmaps(): void {
+    for (const bmp of this.bitmaps.values()) bmp.close();
+    this.bitmaps.clear();
+    this.decoding.clear();
+  }
+
+  /** Test hook: frames between where the viewer is and the nearest loaded frame. */
+  debug(): { gap: number; loaded: number; hits: number; misses: number } {
+    const n = this.images.length;
+    const t = this.position * (n - 1);
+    const i = nearestLoaded(t, this.loaded);
+    let count = 0;
+    for (const v of this.loaded) count += v;
+    return { gap: i < 0 ? n : Math.abs(i - t), loaded: count, hits: this.hits, misses: this.misses };
   }
 
   destroy(): void {
     this.generation++;
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.releaseBitmaps();
     this.images = [];
     this.loaded = new Uint8Array(0);
+    this.requested = new Uint8Array(0);
+    this.set = null;
   }
 }

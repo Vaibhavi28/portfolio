@@ -30,7 +30,7 @@ Raw clips are not committed. Put these in `raw/` (git-ignored), then run `npm ru
 | `404.mp4`        | 404 page loop                  |
 | `ambient.mp4`    | finale ambient loop            |
 
-The intro and transition become one WebP frame sequence (`public/media/stage/`), painted on a canvas as you
+The intro and transition become one AVIF frame sequence (WebP fallback) (`public/media/stage/`), painted on a canvas as you
 scroll — smoother and sharper than scrubbing a video. Its last frame is reused as the resume backdrop so the
 hand-off is pixel-identical. Phones get 9:16 centre crops.
 

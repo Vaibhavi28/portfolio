@@ -43,6 +43,11 @@ else
 fi
 "${FF[@]}" "${SRC[@]}" -vf "$DVF" -c:v libwebp -quality "$Q" -compression_level 6 "$OUT/stage/d/%04d.webp"
 "${FF[@]}" "${SRC[@]}" -vf "$MVF" -c:v libwebp -quality "$Q" -compression_level 6 "$OUT/stage/m/%04d.webp"
+# AVIF copies (preferred by the site when the browser supports them). Encoded from the
+# lossless source, not from the WebP, so there's no second generation of compression loss.
+if [[ -d "$RAW/stage-2x" ]]; then
+  python3 -I scripts/encode_avif_from_src.py "$RAW/stage-2x" "$OUT/stage" 45
+fi
 COUNT=$(find "$OUT/stage/d" -name '*.webp' | wc -l)
 read -r DW DH < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT/stage/d/0001.webp" | tr x ' ')
 read -r MW MH < <(ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$OUT/stage/m/0001.webp" | tr x ' ')
@@ -53,6 +58,10 @@ printf '{\n  "count": %d,\n  "intro": %d,\n  "desktop": { "width": %d, "height":
 LAST=$(printf '%04d' "$COUNT")
 cp "$OUT/stage/d/$LAST.webp" "$OUT/dojo-backdrop.webp"
 cp "$OUT/stage/m/$LAST.webp" "$OUT/dojo-backdrop-mobile.webp"
+if [[ -f "$OUT/stage/d/$LAST.avif" ]]; then
+  cp "$OUT/stage/d/$LAST.avif" "$OUT/dojo-backdrop.avif"
+  cp "$OUT/stage/m/$LAST.avif" "$OUT/dojo-backdrop-mobile.avif"
+fi
 cp "$OUT/stage/d/0001.webp" "$OUT/intro-poster.webp"
 cp "$OUT/stage/m/0001.webp" "$OUT/intro-mobile-poster.webp"
 

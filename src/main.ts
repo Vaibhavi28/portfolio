@@ -41,9 +41,6 @@ const finale = must('#finale', HTMLElement);
 const ambientVideo = must('#ambient-video', HTMLVideoElement);
 const nodVideo = must('#finale-nod', HTMLVideoElement);
 const skipButton = must('#skip-intro', HTMLButtonElement);
-const loader = must('#stage-loader', HTMLElement);
-const loaderBar = must('#stage-loader-bar', HTMLElement);
-const loaderText = must('#stage-loader-text', HTMLElement);
 
 const resumeSections = renderResume(resumeContent);
 const aboutSection = must('#about', HTMLElement);
@@ -58,16 +55,10 @@ let reduced = prefersReducedMotion();
 // ---------- intro + transition: one frame sequence on a canvas ----------
 
 const stage = new FrameStage(canvas);
-// Hold the intro behind a loader until every frame is in memory: a half-loaded sequence
-// plays in visible jumps, which looks broken on slow connections.
-stage.onProgress = (loaded, total): void => {
-  const pct = total === 0 ? 100 : Math.floor((loaded / total) * 100);
-  loaderBar.style.transform = `scaleX(${String(pct / 100)})`;
-  loaderText.textContent = `${String(pct)}%`;
-  const ready = loaded >= total;
-  root.classList.toggle('stage-loading', !ready);
-  loader.setAttribute('aria-hidden', String(ready));
-};
+// End-to-end tests build with `--mode e2e`; production builds drop this branch entirely.
+if (import.meta.env.MODE === 'e2e') {
+  (window as unknown as { __stageDebug: () => unknown }).__stageDebug = () => stage.debug();
+}
 root.style.setProperty('--frames', String(frames.count));
 
 function loadFrames(): void {
@@ -114,7 +105,7 @@ function applyMode(): void {
 let lenis: Lenis | null = null;
 function syncSmoothScroll(): void {
   if (!reduced && !lenis) {
-    lenis = new Lenis({ lerp: 0.09, wheelMultiplier: 0.9, smoothWheel: true });
+    lenis = new Lenis({ lerp: 0.07, wheelMultiplier: 0.9, smoothWheel: true });
     lenis.on('scroll', schedule);
     const loop = (time: number): void => {
       if (!lenis) return;
@@ -122,11 +113,9 @@ function syncSmoothScroll(): void {
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
-    stage.ease = 1; // the page scroll is already eased; don't ease twice
   } else if (reduced && lenis) {
     lenis.destroy();
     lenis = null;
-    stage.ease = 0.14;
   }
 }
 
@@ -145,7 +134,7 @@ function update(): void {
 
   const sr = stageSection.getBoundingClientRect();
   const p = sectionProgress(sr.top, sr.height, vh);
-  if (sr.bottom > 0) stage.set(p);
+  if (sr.bottom > 0) stage.setProgress(p);
   // Once the last frame is up, hide the pin: the fixed backdrop underneath is that same frame,
   // so instead of the canvas visibly sliding away, nothing moves at all.
   root.classList.toggle('stage-done', p >= 1);

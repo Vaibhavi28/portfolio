@@ -19,11 +19,18 @@
     <meta property="og:description" content="Red teaming, binary exploitation and AI security." />
     <meta property="og:image" content="https://vaibhavikathepuri.tech/media/og.jpg" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/media/stage/d/0001.webp" as="image" media="(min-aspect-ratio: 1/1)" />
     <link
       rel="preload"
-      href="/media/stage/m/0001.webp"
+      href="/media/stage/d/0001.avif"
       as="image"
+      type="image/avif"
+      media="(min-aspect-ratio: 1/1)"
+    />
+    <link
+      rel="preload"
+      href="/media/stage/m/0001.avif"
+      as="image"
+      type="image/avif"
       media="not all and (min-aspect-ratio: 1/1)"
     />
     <script type="module" src="/src/main.ts"></script>
@@ -37,10 +44,6 @@
     <section id="stage" class="stage" aria-label="Intro">
       <div class="pin">
         <canvas id="stage-canvas" class="stage-canvas" aria-hidden="true"></canvas>
-        <div id="stage-loader" class="stage-loader" role="status" aria-live="polite">
-          <div class="stage-loader-track"><div id="stage-loader-bar" class="stage-loader-bar"></div></div>
-          <p class="stage-loader-label">Entering the dojo <span id="stage-loader-text">0%</span></p>
-        </div>
         <div class="intro-overlay">
           <h1 id="intro-title" class="intro-title">
             <span class="intro-name">Vaibhavi Kathepuri</span>
